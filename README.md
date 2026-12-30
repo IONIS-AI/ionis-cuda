@@ -20,10 +20,11 @@ Wall time: ~45 min (historical, on the pipeline's former tables)
 >
 > `bulk-processor` wrote its embeddings to an earlier `wspr.silver` table, which was dropped on 2026-09-22.
 > **Today's `wspr.silver` is a different table:** the cleaned WSPR reports, built with SQL in
-> [ionis-core](https://github.com/IONIS-AI/ionis-core) in December 2026. Never point this tool at it.
-> `solar.bronze`, its other input, was retired on 2026-09-22 as well.
+> [ionis-core](https://github.com/IONIS-AI/ionis-core) in December 2026. This tool's output table is still
+> hard-coded as `wspr.silver`, so **do not run it against a database that holds the current one.**
+> `solar.bronze`, one of its two inputs, was retired on 2026-09-22 as well.
 >
-> The engine is kept, but it has no current input, output table or consumer.
+> The engine is kept, but one input is gone, and it has no output table or consumer of its own.
 > `sql/01-model_features.sql` keeps the original schema for reference and creates nothing.
 >
 > Every current table is defined in the
