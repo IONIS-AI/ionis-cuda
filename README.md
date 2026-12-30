@@ -13,26 +13,21 @@ Generates float4 embeddings from WSPR spot data and solar indices using CUDA ker
 ```
 Pipeline:  wspr.bronze + solar.bronze  ──▶  bulk-processor (CUDA)  ──▶  (destination table)
 Hardware:  RTX PRO 6000 (96 GB VRAM) — single-pass processing
-Wall time: ~45 min on Threadripper 9975WX
+Wall time: ~45 min (historical, on the pipeline's former tables)
 ```
 
-> ### Not currently wired into the IONIS pipeline
+> ### Not part of the current IONIS pipeline
 >
-> `bulk-processor` wrote to `wspr.silver`, **which was dropped on 2026-09-22** holding zero
-> rows. It was probably not always empty — a QA rebuild recorded 4.43B rows on 2026-02-07 —
-> but ClickHouse's logs only retain back to 2026-09-06, so when it emptied cannot be
-> established. **That a table could lose four billion rows unnoticed for seven months is the
-> finding.** It could, because nothing read it: this tool is not packaged in any RPM, has no
-> systemd unit, and runs only by hand, while all fourteen gold populate scripts read
-> `wspr.bronze` directly. The medallion chain the docs described — `bronze → silver → gold` —
-> was a design, not the build. The build is `bronze → gold`.
+> `bulk-processor` wrote its embeddings to an earlier `wspr.silver` table, which was dropped on 2026-09-22.
+> **Today's `wspr.silver` is a different table:** the cleaned WSPR reports, built with SQL in
+> [ionis-core](https://github.com/IONIS-AI/ionis-core) in December 2026. Never point this tool at it.
+> `solar.bronze`, its other input, was retired on 2026-09-22 as well.
 >
-> **The CUDA engine itself is sound and is kept.** What it lacks is a consumer. Before
-> running it again, decide where its output goes and what reads it; `sql/01-model_features.sql`
-> still carries the original schema for reference, but creates nothing.
+> The engine is kept, but it has no current input, output table or consumer.
+> `sql/01-model_features.sql` keeps the original schema for reference and creates nothing.
 >
-> Current lineage for every table in the lab:
-> [`ionis-core/docs/DATA-DICTIONARY.md`](https://github.com/IONIS-AI/ionis-core/blob/main/docs/DATA-DICTIONARY.md)
+> Every current table is defined in the
+> [IONIS Data Spec](https://github.com/IONIS-AI/ionis-core/blob/main/docs/IONIS-DATA-SPEC-TABLES.md).
 
 ## Components
 
@@ -50,7 +45,7 @@ Wall time: ~45 min on Threadripper 9975WX
 - CUDA 12.8+ toolkit
 - NVIDIA driver 570+
 - CMake 3.28+
-- ClickHouse with populated `wspr.bronze` and `solar.bronze`
+- ClickHouse with `wspr.bronze` and the retired `solar.bronze`
 
 ## Building
 
@@ -66,11 +61,11 @@ make all
 ## Usage
 
 ```bash
-# Run the bulk processor (default host: 192.168.1.90)
-bulk-processor --host 192.168.1.90
+# Run the bulk processor (historical: see the note above)
+bulk-processor --host <clickhouse-host>
 
 # Environment variable override
-CH_HOST=10.60.1.1 CH_PORT=9000 bulk-processor
+CH_HOST=<clickhouse-host> CH_PORT=9000 bulk-processor
 ```
 
 ## Installation
@@ -104,7 +99,7 @@ sudo make install
 
 | Repository | Purpose |
 |------------|---------|
-| [ionis-core](https://github.com/IONIS-AI/ionis-core) | DDL schemas, SQL scripts |
+| [ionis-core](https://github.com/IONIS-AI/ionis-core) | The data spec, schemas, silver build and checks |
 | [ionis-apps](https://github.com/IONIS-AI/ionis-apps) | Go data ingesters (WSPR, solar, contest, RBN) |
 | [ionis-training](https://github.com/IONIS-AI/ionis-training) | PyTorch model training |
 | [ionis-validate](https://github.com/IONIS-AI/ionis-validate) | Model validation suite (PyPI) |
